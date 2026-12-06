@@ -1,0 +1,19 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+.vs/
+.idea/
+.vscode/
+*.code-workspace
+*.sln
+*.slnx
+*.suo
+*.VC.db
+*.DotSettings.user
+.claude/settings.local.json
+
+# Rider가 프로젝트에 설치한 RiderLink
+Plugins/Developer/RiderLink/
