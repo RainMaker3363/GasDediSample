@@ -1,0 +1,56 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "AttributeSet.h"
+// 전방 선언 불가: ATTRIBUTE_ACCESSORS_BASIC의 Setter가 헤더 안 inline 함수에서 ASC 멤버를 호출한다 (AttributeSet.h:441-449)
+#include "AbilitySystemComponent.h"
+#include "GDSAttributeSet.generated.h"
+
+/**
+ * 플레이어 기본 어트리뷰트 (Health, Mana).
+ * PlayerState의 서브오브젝트로 생성되고, ASC가 생성자 서브오브젝트를 찾아 등록한다.
+ * 값 변경은 서버에서 GameplayEffect로만 한다. 클라이언트는 OnRep으로 받는다.
+ */
+UCLASS()
+class UGDSAttributeSet : public UAttributeSet
+{
+	GENERATED_BODY()
+
+public:
+	UGDSAttributeSet();
+
+	//~ UObject
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	//~ End UObject
+
+	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, Health)
+	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, MaxHealth)
+	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, Mana)
+	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, MaxMana)
+
+protected:
+	UFUNCTION()
+	void OnRep_Health(const FGameplayAttributeData& OldValue);
+
+	UFUNCTION()
+	void OnRep_MaxHealth(const FGameplayAttributeData& OldValue);
+
+	UFUNCTION()
+	void OnRep_Mana(const FGameplayAttributeData& OldValue);
+
+	UFUNCTION()
+	void OnRep_MaxMana(const FGameplayAttributeData& OldValue);
+
+private:
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Health, Category = "GDS|Health", meta = (AllowPrivateAccess = true))
+	FGameplayAttributeData Health;
+
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxHealth, Category = "GDS|Health", meta = (AllowPrivateAccess = true))
+	FGameplayAttributeData MaxHealth;
+
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Mana, Category = "GDS|Mana", meta = (AllowPrivateAccess = true))
+	FGameplayAttributeData Mana;
+
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxMana, Category = "GDS|Mana", meta = (AllowPrivateAccess = true))
+	FGameplayAttributeData MaxMana;
+};

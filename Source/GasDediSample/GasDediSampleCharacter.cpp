@@ -11,6 +11,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "GasDediSample.h"
+#include "AbilitySystemComponent.h"
+#include "Player/GDSPlayerState.h"
 
 AGasDediSampleCharacter::AGasDediSampleCharacter()
 {
@@ -48,6 +50,40 @@ AGasDediSampleCharacter::AGasDediSampleCharacter()
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
+}
+
+UAbilitySystemComponent* AGasDediSampleCharacter::GetAbilitySystemComponent() const
+{
+	const AGDSPlayerState* GDSPlayerState = GetPlayerState<AGDSPlayerState>();
+	return GDSPlayerState ? GDSPlayerState->GetAbilitySystemComponent() : nullptr;
+}
+
+void AGasDediSampleCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 실행 위치: 전부 (서버 · 소유 클라 · 시뮬레이티드 프록시).
+	// 세션 1 확인용: 템플릿 스폰은 지연 스폰이 아니라서(GameModeBase.cpp:1231) 서버에서는 PossessedBy보다 먼저 불린다.
+	// 월드 이름으로 서버/클라를 구분한다 (PIE에서 UEDPIE_0 = 서버).
+	UE_LOG(LogGasDediSample, Log, TEXT("[%s] BeginPlay %s Role=%s Controller=%s PlayerState=%s"),
+		*GetNameSafe(GetWorld()), *GetName(), *UEnum::GetValueAsString(GetLocalRole()),
+		*GetNameSafe(GetController()), *GetNameSafe(GetPlayerState()));
+}
+
+void AGasDediSampleCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	// 실행 위치: 서버 전용.
+	// TODO(세션 1, 직접 작성): PS의 ASC에 InitAbilityActorInfo(Owner = PS, Avatar = this)
+}
+
+void AGasDediSampleCharacter::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+
+	// 실행 위치: 클라 전용 (소유 클라 · 시뮬레이티드 프록시 모두).
+	// TODO(세션 1, 직접 작성): PS의 ASC에 InitAbilityActorInfo(Owner = PS, Avatar = this). PS가 nullptr일 수 있다
 }
 
 void AGasDediSampleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "AbilitySystemInterface.h"
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
 #include "GasDediSampleCharacter.generated.h"
@@ -19,7 +20,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
  *  Implements a controllable orbiting camera
  */
 UCLASS(abstract)
-class AGasDediSampleCharacter : public ACharacter
+class AGasDediSampleCharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
@@ -52,7 +53,24 @@ protected:
 public:
 
 	/** Constructor */
-	AGasDediSampleCharacter();	
+	AGasDediSampleCharacter();
+
+	//~ IAbilitySystemInterface
+	/** ASC는 PlayerState에 있다. PS가 아직 없으면(클라에서 복제 전) nullptr */
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	//~ End IAbilitySystemInterface
+
+protected:
+
+	//~ AActor / APawn
+	virtual void BeginPlay() override;
+
+	/** 서버 전용: Controller가 이 폰을 빙의할 때 (APawn::PossessedBy, Pawn.cpp:671) */
+	virtual void PossessedBy(AController* NewController) override;
+
+	/** 클라 전용: 복제된 PlayerState 포인터를 받았을 때. 내 캐릭터 · 남의 캐릭터 모두에서 불린다 (APawn::OnRep_PlayerState, Pawn.cpp:647) */
+	virtual void OnRep_PlayerState() override;
+	//~ End AActor / APawn
 
 protected:
 
