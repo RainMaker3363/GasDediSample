@@ -66,6 +66,6 @@
 
 <!-- 아래 4줄은 0단계 1~2주차 Lyra CLAUDE.md에서 옮겨 왔다 (3주차) -->
 - 엔진 코드 브레이크포인트는 함수 선언 줄이 아니라 본문의 첫 실행 줄을 제안한다 (런처 엔진은 최적화 빌드라 선언 줄에 안 걸림)
-- 디버거 watch는 함수 호출보다 멤버 변수를 제안한다. 생성자에서는 GetWorld() 같은 런타임 정보가 없다. PIE 서버/클라 구분은 Outer 체인의 월드 이름(UEDPIE_0 = 서버)으로
+- 디버거 watch는 함수 호출보다 멤버 변수를 제안한다. 생성자에서는 GetWorld() 같은 런타임 정보가 없다. PIE 서버/클라 구분은 Outer 체인 끝의 패키지 이름(UEDPIE_0_ = 서버)으로 한다. UWorld 이름에는 PIE 접두어가 붙지 않는다 (World.cpp:4422). 로그에서는 GetDebugStringForWorld(GetWorld())를 쓴다
 - `GetRemoteRole()` 값만 보고 "이 액터가 실제로 복제되고 있다"고 판단하지 않는다. `bReplicates`면 어디서 스폰되든 RemoteRole은 SimulatedProxy다 (`AActor::PostInitProperties`). 복제 여부는 NetMode · 스폰 위치(서버인지)와 함께 본다
 - 엔진 API의 결과를 예측할 때는 엔진의 표준 호출 흐름(예: `APawn::PossessedBy`의 SetOwner → SetAutonomousProxy 순서)을 먼저 확인하고, 실험 순서가 그와 다르면 그 차이를 먼저 짚는다
