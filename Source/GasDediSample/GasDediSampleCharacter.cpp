@@ -13,6 +13,7 @@
 #include "GasDediSample.h"
 #include "AbilitySystemComponent.h"
 #include "Player/GDSPlayerState.h"
+#include "UnrealEngine.h"	// GetDebugStringForWorld
 
 AGasDediSampleCharacter::AGasDediSampleCharacter()
 {
@@ -64,9 +65,10 @@ void AGasDediSampleCharacter::BeginPlay()
 
 	// 실행 위치: 전부 (서버 · 소유 클라 · 시뮬레이티드 프록시).
 	// 세션 1 확인용: 템플릿 스폰은 지연 스폰이 아니라서(GameModeBase.cpp:1231) 서버에서는 PossessedBy보다 먼저 불린다.
-	// 월드 이름으로 서버/클라를 구분한다 (PIE에서 UEDPIE_0 = 서버).
+	// 서버/클라 구분: GetDebugStringForWorld가 NetMode와 PIE 인스턴스로 "Dedicated Server" / "Client 1" 등을 만든다
+	// (UnrealEngine.cpp:709). UWorld 이름에는 UEDPIE_N_ 접두어가 붙지 않는다 (접두어는 패키지 이름에만, World.cpp:4422).
 	UE_LOG(LogGasDediSample, Log, TEXT("[%s] BeginPlay %s Role=%s Controller=%s PlayerState=%s"),
-		*GetNameSafe(GetWorld()), *GetName(), *UEnum::GetValueAsString(GetLocalRole()),
+		*GetDebugStringForWorld(GetWorld()), *GetName(), *UEnum::GetValueAsString(GetLocalRole()),
 		*GetNameSafe(GetController()), *GetNameSafe(GetPlayerState()));
 }
 
