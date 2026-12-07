@@ -75,7 +75,7 @@ void AGasDediSampleCharacter::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 
 	// 실행 위치: 서버 전용.
-	// TODO(세션 1, 직접 작성): PS의 ASC에 InitAbilityActorInfo(Owner = PS, Avatar = this)
+	InitAbilityActorInfoFromPlayerState();   // 실행 위치: 서버
 }
 
 void AGasDediSampleCharacter::OnRep_PlayerState()
@@ -83,7 +83,19 @@ void AGasDediSampleCharacter::OnRep_PlayerState()
 	Super::OnRep_PlayerState();
 
 	// 실행 위치: 클라 전용 (소유 클라 · 시뮬레이티드 프록시 모두).
-	// TODO(세션 1, 직접 작성): PS의 ASC에 InitAbilityActorInfo(Owner = PS, Avatar = this). PS가 nullptr일 수 있다
+	InitAbilityActorInfoFromPlayerState();   // 실행 위치: 클라 (내 캐릭터 · 남의 캐릭터 모두)
+}
+
+void AGasDediSampleCharacter::InitAbilityActorInfoFromPlayerState()
+{
+	AGDSPlayerState* GDSPlayerState = GetPlayerState<AGDSPlayerState>();
+	if (!GDSPlayerState)                     // (3)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* ASC = GDSPlayerState->GetAbilitySystemComponent();
+	ASC->InitAbilityActorInfo(GDSPlayerState, this);   // (4) Owner = PS, Avatar = 나
 }
 
 void AGasDediSampleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

@@ -70,6 +70,9 @@ protected:
 
 	/** 클라 전용: 복제된 PlayerState 포인터를 받았을 때. 내 캐릭터 · 남의 캐릭터 모두에서 불린다 (APawn::OnRep_PlayerState, Pawn.cpp:647) */
 	virtual void OnRep_PlayerState() override;
+	
+	/** 서버 · 클라 공통: PS의 ASC에 Owner = PS, Avatar = this로 연결 */
+	void InitAbilityActorInfoFromPlayerState();
 	//~ End AActor / APawn
 
 protected:
