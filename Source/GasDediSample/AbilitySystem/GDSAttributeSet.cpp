@@ -1,6 +1,10 @@
 #include "AbilitySystem/GDSAttributeSet.h"
 
+#include "GameplayEffect.h"	// FGameplayEffectSpec (ModCallbackData에는 전방 선언만 있다)
+#include "GameplayEffectExtension.h"	// FGameplayEffectModCallbackData
+#include "GasDediSample.h"
 #include "Net/UnrealNetwork.h"
+#include "UnrealEngine.h"	// GetDebugStringForWorld
 
 UGDSAttributeSet::UGDSAttributeSet()
 {
@@ -24,11 +28,55 @@ void UGDSAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, MaxMana, COND_None, REPNOTIFY_Always);
 }
 
+void UGDSAttributeSet::PreAttributeBaseChange(const FGameplayAttribute& Attribute, float& NewValue) const
+{
+	Super::PreAttributeBaseChange(Attribute, NewValue);
+	ClampAttribute(Attribute, NewValue);
+}
+
+void UGDSAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
+{
+	Super::PreAttributeChange(Attribute, NewValue);
+	ClampAttribute(Attribute, NewValue);
+}
+
+void UGDSAttributeSet::ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const
+{
+	// 여기서 자르는 것은 "최종 값의 범위"뿐이다. 데미지 계산 같은 게임 규칙은 GE · ExecCalc 쪽에서 한다
+	if (Attribute == GetHealthAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxHealth());
+	}
+	else if (Attribute == GetManaAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxMana());
+	}
+}
+
+void UGDSAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
+{
+	Super::PostGameplayEffectExecute(Data);
+
+	if (Data.EvaluatedData.Attribute == GetHealthAttribute())
+	{
+		const AActor* Owner = GetOwningActor();
+		UE_LOG(LogGasDediSample, Log, TEXT("[%s] PostGameplayEffectExecute %s Health=%.1f (GE %s, magnitude %.1f)"),
+			*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), *GetNameSafe(Owner), GetHealth(),
+			*GetNameSafe(Data.EffectSpec.Def), Data.EvaluatedData.Magnitude);
+	}
+}
+
 // OnRep: 클라이언트 전용 (서버에서는 불리지 않는다).
 // 복제된 값을 ASC의 Base 값으로 반영하고, 어트리뷰트 변경 델리게이트를 발생시킨다.
 void UGDSAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UGDSAttributeSet, Health, OldValue);
+
+	// 세션 2 확인용: B의 체력 변화가 A · B 두 클라 모두에 오는지 (COND_None이라 모든 연결에 복제)
+	const AActor* Owner = GetOwningActor();
+	UE_LOG(LogGasDediSample, Log, TEXT("[%s] OnRep_Health %s: %.1f -> %.1f"),
+		*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), *GetNameSafe(Owner),
+		OldValue.GetCurrentValue(), GetHealth());
 }
 
 void UGDSAttributeSet::OnRep_MaxHealth(const FGameplayAttributeData& OldValue)

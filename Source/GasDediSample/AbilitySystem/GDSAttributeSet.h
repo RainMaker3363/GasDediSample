@@ -23,6 +23,17 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	//~ End UObject
 
+	//~ UAttributeSet
+	/** Base 값이 바뀌기 직전 (Instant GE가 여기로 온다, GameplayEffect.cpp:4001). 실행 위치: 서버 (예측 시 클라도) */
+	virtual void PreAttributeBaseChange(const FGameplayAttribute& Attribute, float& NewValue) const override;
+
+	/** Current 값이 바뀌기 직전 (Duration · Infinite GE의 모디파이어 반영 포함). 실행 위치: 서버 (예측 시 클라도) */
+	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
+
+	/** GE 실행(Instant · Periodic) 직후. 실행 위치: 서버. 세션 2에서는 확인용 로그만 */
+	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
+	//~ End UAttributeSet
+
 	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, Health)
 	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, MaxHealth)
 	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, Mana)
@@ -40,6 +51,9 @@ protected:
 
 	UFUNCTION()
 	void OnRep_MaxMana(const FGameplayAttributeData& OldValue);
+
+	/** Health는 0~MaxHealth, Mana는 0~MaxMana로 자른다 */
+	void ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const;
 
 private:
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Health, Category = "GDS|Health", meta = (AllowPrivateAccess = true))

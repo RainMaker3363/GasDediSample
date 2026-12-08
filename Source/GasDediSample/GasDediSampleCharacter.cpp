@@ -78,6 +78,25 @@ void AGasDediSampleCharacter::PossessedBy(AController* NewController)
 
 	// 실행 위치: 서버 전용.
 	InitAbilityActorInfoFromPlayerState();   // 실행 위치: 서버
+
+	// 세션 2: Avatar 연결 뒤에 부여한다. 부여 목록(ActivatableAbilities)은 ASC 복제로 소유 클라에 간다
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	if (AbilitySet && ASC)
+	{
+		AbilitySet->GiveToAbilitySystem(ASC, &GrantedHandles, this);
+	}
+}
+
+void AGasDediSampleCharacter::UnPossessed()
+{
+	// 실행 위치: 서버 전용.
+	// Super가 SetPlayerState(nullptr)를 하므로(Pawn.cpp:719) ASC는 그 전에 얻는다
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		GrantedHandles.TakeFromAbilitySystem(ASC);
+	}
+
+	Super::UnPossessed();
 }
 
 void AGasDediSampleCharacter::OnRep_PlayerState()

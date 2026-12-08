@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "AbilitySystem/GDSAbilitySet.h"	// FGDSAbilitySet_GrantedHandles를 값 멤버로 가져서 전방 선언 불가
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
 #include "GasDediSampleCharacter.generated.h"
@@ -50,6 +51,14 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* MouseLookAction;
 
+	/** 이 캐릭터로 빙의하면 부여할 어빌리티 묶음 (BP_ThirdPersonCharacter에서 지정) */
+	UPROPERTY(EditDefaultsOnly, Category="Abilities")
+	TObjectPtr<UGDSAbilitySet> AbilitySet;
+
+	/** 서버 전용: AbilitySet으로 부여한 핸들. UnPossessed에서 회수할 때 쓴다 */
+	UPROPERTY()
+	FGDSAbilitySet_GrantedHandles GrantedHandles;
+
 public:
 
 	/** Constructor */
@@ -67,6 +76,9 @@ protected:
 
 	/** 서버 전용: Controller가 이 폰을 빙의할 때 (APawn::PossessedBy, Pawn.cpp:671) */
 	virtual void PossessedBy(AController* NewController) override;
+
+	/** 서버 전용: 빙의 해제 (APawn::UnPossessed, Pawn.cpp:713). 부여했던 AbilitySet을 회수 */
+	virtual void UnPossessed() override;
 
 	/** 클라 전용: 복제된 PlayerState 포인터를 받았을 때. 내 캐릭터 · 남의 캐릭터 모두에서 불린다 (APawn::OnRep_PlayerState, Pawn.cpp:647) */
 	virtual void OnRep_PlayerState() override;
