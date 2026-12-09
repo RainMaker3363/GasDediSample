@@ -65,7 +65,15 @@ void UGDSAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent* ASC, FGDSAbili
 		}
 
 		// Spec = "이 ASC가 이 어빌리티를 이 레벨로 가지고 있다"는 기록. 인스턴스는 정책에 따라 나중에 만들어진다
-		const FGameplayAbilitySpec Spec(Entry.Ability, Entry.AbilityLevel, INDEX_NONE, SourceObject);
+		FGameplayAbilitySpec Spec(Entry.Ability, Entry.AbilityLevel, INDEX_NONE, SourceObject);
+
+		// InputTag를 스펙의 동적 태그에 넣는다. 이 태그는 스펙과 함께 소유 클라로 복제되므로(GameplayAbilitySpec.h:247)
+		// 클라의 입력 처리가 "이 태그를 가진 스펙"을 찾아 발동할 수 있다 (참고: Lyra LyraAbilitySet.cpp:118)
+		if (Entry.InputTag.IsValid())
+		{
+			Spec.GetDynamicSpecSourceTags().AddTag(Entry.InputTag);
+		}
+
 		const FGameplayAbilitySpecHandle Handle = ASC->GiveAbility(Spec);
 
 		if (OutGrantedHandles)

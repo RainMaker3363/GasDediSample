@@ -12,6 +12,7 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
+class UGDSInputConfig;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -59,6 +60,10 @@ protected:
 	UPROPERTY()
 	FGDSAbilitySet_GrantedHandles GrantedHandles;
 
+	/** 어빌리티 입력 액션 ↔ InputTag 목록 (BP_ThirdPersonCharacter에서 지정) */
+	UPROPERTY(EditDefaultsOnly, Category="Input")
+	TObjectPtr<UGDSInputConfig> InputConfig;
+
 public:
 
 	/** Constructor */
@@ -99,6 +104,12 @@ protected:
 
 	/** Called for looking input */
 	void Look(const FInputActionValue& Value);
+
+	/**
+	 * 실행 위치: 소유 클라 (입력은 로컬 플레이어에게만 들어온다. 데디 서버에는 입력이 없다).
+	 * InputConfig의 액션이 눌리면 그 액션의 InputTag를 받아, 같은 태그를 가진 스펙을 찾아 발동한다.
+	 */
+	void OnAbilityInputPressed(FGameplayTag InputTag);
 
 public:
 

@@ -13,6 +13,7 @@
 #include "GasDediSample.h"
 #include "AbilitySystemComponent.h"
 #include "Player/GDSPlayerState.h"
+#include "Input/GDSInputConfig.h"
 #include "UnrealEngine.h"	// GetDebugStringForWorld
 
 AGasDediSampleCharacter::AGasDediSampleCharacter()
@@ -134,6 +135,19 @@ void AGasDediSampleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerI
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &AGasDediSampleCharacter::Look);
+
+		// Abilities: 액션마다 InputTag를 페이로드로 묶어 바인딩 (EnhancedInputComponent.h:482의 VarTypes 오버로드).
+		// Started = 누른 순간 한 번. 떼는 입력(Completed)은 홀드형 어빌리티가 생길 때 추가한다
+		if (InputConfig)
+		{
+			for (const FGDSInputAction& Action : InputConfig->AbilityInputActions)
+			{
+				if (Action.InputAction && Action.InputTag.IsValid())
+				{
+					EnhancedInputComponent->BindAction(Action.InputAction, ETriggerEvent::Started, this, &AGasDediSampleCharacter::OnAbilityInputPressed, Action.InputTag);
+				}
+			}
+		}
 	}
 	else
 	{
@@ -157,6 +171,43 @@ void AGasDediSampleCharacter::Look(const FInputActionValue& Value)
 
 	// route the input
 	DoLook(LookAxisVector.X, LookAxisVector.Y);
+}
+
+void AGasDediSampleCharacter::OnAbilityInputPressed(FGameplayTag InputTag)
+{
+	// (1) ASC는 PS에 있다. 클라에서 PS가 아직 복제 전이면 입력을 무시한다
+	AGDSPlayerState* GDSPlayerState = GetPlayerState<AGDSPlayerState>();
+	if (!GDSPlayerState)
+	{
+		return;
+	}
+
+	UAbilitySystemComponent* ASC = GDSPlayerState->GetAbilitySystemComponent();
+	if (ASC == nullptr)
+	{
+		return;
+	}
+
+	// (2) 입력 태그를 가진 스펙을 모은다. 이 목록이 클라에 있는 이유: 부여 목록이 소유 클라에 복제된다 (OnRep_ActivateAbilities)
+	//     발동은 루프 밖에서 한다. 발동 중에 ActivatableAbilities가 바뀌면 순회 중인 배열이 깨질 수 있다 (참고: Lyra ProcessAbilityInput)
+	TArray<FGameplayAbilitySpecHandle> Handles;
+	for (const FGameplayAbilitySpec& Spec : ASC->GetActivatableAbilities())
+	{
+		if (Spec.GetDynamicSpecSourceTags().HasTagExact(InputTag))
+		{
+			Handles.Add(Spec.Handle);
+
+			UE_LOG(LogGasDediSample, Log, TEXT("[%s] Input %s -> %s"),
+				*GetDebugStringForWorld(GetWorld()), *InputTag.ToString(), *GetNameSafe(Spec.Ability));
+		}
+	}
+
+	// (3) ServerOnly면 TryActivateAbility 안에서 클라가 CanActivateAbility로 먼저 검사하고(:1663),
+	//     통과해야 CallServerTryActivateAbility(:1668)로 서버에 요청한다. 쿨다운 중이면 RPC 없이 실패
+	for (const FGameplayAbilitySpecHandle& Handle : Handles)
+	{
+		ASC->TryActivateAbility(Handle);
+	}
 }
 
 void AGasDediSampleCharacter::DoMove(float Right, float Forward)

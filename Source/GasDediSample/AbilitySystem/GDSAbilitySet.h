@@ -4,6 +4,7 @@
 #include "Engine/DataAsset.h"
 #include "GameplayAbilitySpecHandle.h"
 #include "ActiveGameplayEffectHandle.h"
+#include "GameplayTagContainer.h"
 #include "GDSAbilitySet.generated.h"
 
 class UAbilitySystemComponent;
@@ -21,6 +22,10 @@ struct FGDSAbilitySet_Ability
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ability", meta = (ClampMin = 1))
 	int32 AbilityLevel = 1;
+
+	/** 이 어빌리티를 발동할 입력. 비워 두면 입력으로는 발동하지 않는다 (패시브 · 태그 발동용) */
+	UPROPERTY(EditDefaultsOnly, Category = "Ability", meta = (Categories = "InputTag"))
+	FGameplayTag InputTag;
 };
 
 /** AbilitySet에 넣는 이펙트 한 줄 (부여 시 자기 자신에게 적용. 패시브 · 초기 스탯용) */
