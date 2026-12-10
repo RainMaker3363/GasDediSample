@@ -38,6 +38,7 @@ public:
 	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, MaxHealth)
 	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, Mana)
 	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, MaxMana)
+	ATTRIBUTE_ACCESSORS_BASIC(UGDSAttributeSet, AttackPower)
 
 protected:
 	UFUNCTION()
@@ -51,6 +52,9 @@ protected:
 
 	UFUNCTION()
 	void OnRep_MaxMana(const FGameplayAttributeData& OldValue);
+	
+	UFUNCTION()
+	void OnRep_AttackPower(const FGameplayAttributeData& OldValue);
 
 	/** Health는 0~MaxHealth, Mana는 0~MaxMana로 자른다 */
 	void ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const;
@@ -67,4 +71,7 @@ private:
 
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxMana, Category = "GDS|Mana", meta = (AllowPrivateAccess = true))
 	FGameplayAttributeData MaxMana;
+	
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_AttackPower, Category = "GDS|AttackPower", meta = (AllowPrivateAccess = true))
+	FGameplayAttributeData AttackPower;
 };

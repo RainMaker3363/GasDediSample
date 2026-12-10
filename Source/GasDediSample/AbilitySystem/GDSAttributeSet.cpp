@@ -13,6 +13,7 @@ UGDSAttributeSet::UGDSAttributeSet()
 	InitMaxHealth(100.f);
 	InitMana(50.f);
 	InitMaxMana(50.f);
+	InitAttackPower(0.f);	// 버프(Duration GE)로만 올라간다. 강타 데미지 = -(AttackPower + 30) (GE_Damage_Slam AttributeBased)
 }
 
 void UGDSAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -26,6 +27,8 @@ void UGDSAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, MaxHealth, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, Mana, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, MaxMana, COND_None, REPNOTIFY_Always);
+	// COND_OwnerOnly: 공격력은 내 HUD에만 필요하다. 남의 클라에는 복제하지 않는다 (데미지 계산은 서버가 하므로 다른 클라가 알 필요 없음)
+	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, AttackPower, COND_OwnerOnly, REPNOTIFY_Always);
 }
 
 void UGDSAttributeSet::PreAttributeBaseChange(const FGameplayAttribute& Attribute, float& NewValue) const
@@ -92,4 +95,15 @@ void UGDSAttributeSet::OnRep_Mana(const FGameplayAttributeData& OldValue)
 void UGDSAttributeSet::OnRep_MaxMana(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UGDSAttributeSet, MaxMana, OldValue);
+}
+
+void UGDSAttributeSet::OnRep_AttackPower(const FGameplayAttributeData& OldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UGDSAttributeSet, AttackPower, OldValue);
+
+	// 세션 3b 확인용: COND_OwnerOnly라 버프를 쓴 본인 클라에서만 찍혀야 한다
+	const AActor* Owner = GetOwningActor();
+	UE_LOG(LogGasDediSample, Log, TEXT("[%s] OnRep_AttackPower %s: %.1f -> %.1f"),
+		*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), *GetNameSafe(Owner),
+		OldValue.GetCurrentValue(), GetAttackPower());
 }
