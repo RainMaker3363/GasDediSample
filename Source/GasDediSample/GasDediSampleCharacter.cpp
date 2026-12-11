@@ -197,8 +197,9 @@ void AGasDediSampleCharacter::OnAbilityInputPressed(FGameplayTag InputTag)
 		{
 			Handles.Add(Spec.Handle);
 
-			UE_LOG(LogGasDediSample, Log, TEXT("[%s] Input %s -> %s"),
-				*GetDebugStringForWorld(GetWorld()), *InputTag.ToString(), *GetNameSafe(Spec.Ability));
+			// t=: FPlatformTime::Seconds(). PIE는 서버 · 클라가 한 프로세스라 같은 시계 → 로그끼리 빼면 지연 시간
+			UE_LOG(LogGasDediSample, Log, TEXT("[%s t=%.3f] Input %s -> %s"),
+				*GetDebugStringForWorld(GetWorld()), FPlatformTime::Seconds(), *InputTag.ToString(), *GetNameSafe(Spec.Ability));
 		}
 	}
 

@@ -63,8 +63,8 @@ void UGDSAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbac
 	if (Data.EvaluatedData.Attribute == GetHealthAttribute())
 	{
 		const AActor* Owner = GetOwningActor();
-		UE_LOG(LogGasDediSample, Log, TEXT("[%s] PostGameplayEffectExecute %s Health=%.1f (GE %s, magnitude %.1f)"),
-			*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), *GetNameSafe(Owner), GetHealth(),
+		UE_LOG(LogGasDediSample, Log, TEXT("[%s t=%.3f] PostGameplayEffectExecute %s Health=%.1f (GE %s, magnitude %.1f)"),
+			*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), FPlatformTime::Seconds(), *GetNameSafe(Owner), GetHealth(),
 			*GetNameSafe(Data.EffectSpec.Def), Data.EvaluatedData.Magnitude);
 	}
 }
@@ -77,8 +77,8 @@ void UGDSAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue)
 
 	// 세션 2 확인용: B의 체력 변화가 A · B 두 클라 모두에 오는지 (COND_None이라 모든 연결에 복제)
 	const AActor* Owner = GetOwningActor();
-	UE_LOG(LogGasDediSample, Log, TEXT("[%s] OnRep_Health %s: %.1f -> %.1f"),
-		*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), *GetNameSafe(Owner),
+	UE_LOG(LogGasDediSample, Log, TEXT("[%s t=%.3f] OnRep_Health %s: %.1f -> %.1f"),
+		*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), FPlatformTime::Seconds(), *GetNameSafe(Owner),
 		OldValue.GetCurrentValue(), GetHealth());
 }
 
