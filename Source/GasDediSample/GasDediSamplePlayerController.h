@@ -8,6 +8,8 @@
 
 class UInputMappingContext;
 class UUserWidget;
+class UGDSPrimaryLayout;
+class UGDSHUDWidget;
 
 /**
  *  Basic PlayerController class for a third person game
@@ -48,5 +50,26 @@ protected:
 
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;
+
+	// --- 세션 4a: CommonUI HUD ---
+public:
+	/** 로컬 컨트롤러에만 있다. 데디 서버 · 남의 컨트롤러에서는 nullptr. */
+	UGDSHUDWidget* GetHUDWidget() const { return HUDWidget; }
+
+protected:
+	/** 레이아웃을 만들고 Game 레이어에 HUD를 푸시한다. 실행 위치: 로컬 컨트롤러(소유 클라)만. */
+	void CreateHUD();
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UGDSPrimaryLayout> PrimaryLayoutClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UGDSHUDWidget> HUDWidgetClass;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UGDSPrimaryLayout> PrimaryLayout;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UGDSHUDWidget> HUDWidget;
 
 };

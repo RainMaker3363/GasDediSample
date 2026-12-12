@@ -12,9 +12,11 @@
 #include "InputActionValue.h"
 #include "GasDediSample.h"
 #include "AbilitySystemComponent.h"
+#include "GasDediSamplePlayerController.h"
 #include "Player/GDSPlayerState.h"
 #include "Input/GDSInputConfig.h"
 #include "UnrealEngine.h"	// GetDebugStringForWorld
+#include "UI/GDSHUDWidget.h"
 
 AGasDediSampleCharacter::AGasDediSampleCharacter()
 {
@@ -118,6 +120,20 @@ void AGasDediSampleCharacter::InitAbilityActorInfoFromPlayerState()
 
 	UAbilitySystemComponent* ASC = GDSPlayerState->GetAbilitySystemComponent();
 	ASC->InitAbilityActorInfo(GDSPlayerState, this);   // (4) Owner = PS, Avatar = 나
+
+	// 순서 B: HUD가 먼저 만들어져 있으면 여기서 연결한다.
+	// 이 함수는 서버(PossessedBy) · 소유 클라 · 시뮬레이티드 프록시 모두에서 불리므로 소유 클라(IsLocallyControlled)만 거른다.
+	// 데디 서버는 로컬 컨트롤러가 없어 false, 남의 캐릭터는 그 PC가 내 클라에 없어 Controller가 null (BeginPlay 로그의 Controller=None).
+	if (IsLocallyControlled())
+	{
+		if (const AGasDediSamplePlayerController* MyPC = GetController<AGasDediSamplePlayerController>())
+		{
+			if (UGDSHUDWidget* HUD = MyPC->GetHUDWidget())
+			{
+				HUD->InitWithAbilitySystem(ASC);
+			}
+		}
+	}
 }
 
 void AGasDediSampleCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

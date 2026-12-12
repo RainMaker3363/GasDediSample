@@ -21,7 +21,9 @@ public class GasDediSample : ModuleRules
 			"Slate",
 			"GameplayAbilities",
 			"GameplayTags",
-			"GameplayTasks"
+			"GameplayTasks",
+			"CommonUI",      // 세션 4a: HUD (Activatable Widget, 레이어 스택)
+			"CommonInput"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
