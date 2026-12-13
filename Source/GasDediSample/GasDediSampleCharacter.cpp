@@ -17,6 +17,8 @@
 #include "Input/GDSInputConfig.h"
 #include "UnrealEngine.h"	// GetDebugStringForWorld
 #include "UI/GDSHUDWidget.h"
+#include "UI/GDSOverheadHealthWidget.h"
+#include "Components/WidgetComponent.h"
 
 AGasDediSampleCharacter::AGasDediSampleCharacter()
 {
@@ -52,6 +54,13 @@ AGasDediSampleCharacter::AGasDediSampleCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
+	// 머리 위 체력 바. 캡슐 반높이(96) 위에 둔다. Screen 공간이라 가려지지 않고 항상 같은 픽셀 크기로 그린다.
+	OverheadHealthComponent = CreateDefaultSubobject<UWidgetComponent>(TEXT("OverheadHealth"));
+	OverheadHealthComponent->SetupAttachment(RootComponent);
+	OverheadHealthComponent->SetRelativeLocation(FVector(0.f, 0.f, 110.f));
+	OverheadHealthComponent->SetWidgetSpace(EWidgetSpace::Screen);
+	OverheadHealthComponent->SetDrawSize(FVector2D(120.f, 12.f));
+
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
@@ -73,6 +82,10 @@ void AGasDediSampleCharacter::BeginPlay()
 	UE_LOG(LogGasDediSample, Log, TEXT("[%s] BeginPlay %s Role=%s Controller=%s PlayerState=%s"),
 		*GetDebugStringForWorld(GetWorld()), *GetName(), *UEnum::GetValueAsString(GetLocalRole()),
 		*GetNameSafe(GetController()), *GetNameSafe(GetPlayerState()));
+	
+	// 세션 4b: 머리 위 위젯은 Super 안의 컴포넌트 BeginPlay(InitWidget)에서 만들어지므로 그 뒤에 부른다.
+	// PS가 캐릭터보다 먼저 와 있던 경우에 대비한 경로 (PIE 12/13에서는 PS가 아직 없어 연결되지 않았다).
+	TryBindOverheadHealth();
 }
 
 void AGasDediSampleCharacter::PossessedBy(AController* NewController)
@@ -119,6 +132,11 @@ void AGasDediSampleCharacter::InitAbilityActorInfoFromPlayerState()
 	}
 
 	UAbilitySystemComponent* ASC = GDSPlayerState->GetAbilitySystemComponent();
+	if (ASC == nullptr)
+	{
+		return;
+	}
+	
 	ASC->InitAbilityActorInfo(GDSPlayerState, this);   // (4) Owner = PS, Avatar = 나
 
 	// 순서 B: HUD가 먼저 만들어져 있으면 여기서 연결한다.
@@ -133,6 +151,33 @@ void AGasDediSampleCharacter::InitAbilityActorInfoFromPlayerState()
 				HUD->InitWithAbilitySystem(ASC);
 			}
 		}
+	}
+
+	// 세션 4b: 머리 위 체력 바는 남의 캐릭터에도 연결해야 하므로 IsLocallyControlled 필터 밖에서 부른다.
+	// PIE(12/13)에서는 4건 모두 이 경로로 연결됐다 (BeginPlay 시점에는 PS가 없어 ASC=None).
+	TryBindOverheadHealth();
+}
+
+void AGasDediSampleCharacter::TryBindOverheadHealth()
+{
+	// 데디 서버는 그릴 화면이 없다. IsRunningDedicatedServer()는 PIE 단일 프로세스에서 false라서(CoreMisc.h:146-152) NetMode로 거른다.
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	// 둘 다 준비된 쪽 호출에서만 연결된다: ASC는 PS가 복제돼야, 위젯은 컴포넌트 BeginPlay 뒤에야 있다.
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	UGDSOverheadHealthWidget* OverheadWidget = Cast<UGDSOverheadHealthWidget>(OverheadHealthComponent->GetUserWidgetObject());
+
+	// 실패한 호출도 찍어서 어느 호출 지점에서 연결됐는지 로그로 구분한다. 액터 이름은 월드마다 다르다 (서버 C_1 = 클라 2의 C_0).
+	UE_LOG(LogGasDediSample, Log, TEXT("[%s t=%.3f] Overhead Bind %s ASC=<%s> Widget=<%s>"),
+		*GetDebugStringForWorld(GetWorld()), FPlatformTime::Seconds(),
+		*GetName(), *GetNameSafe(ASC), *GetNameSafe(OverheadWidget));
+
+	if (ASC != nullptr && OverheadWidget != nullptr)
+	{
+		OverheadWidget->InitWithAbilitySystem(ASC);
 	}
 }
 

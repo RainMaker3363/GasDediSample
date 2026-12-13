@@ -13,6 +13,7 @@ class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
 class UGDSInputConfig;
+class UWidgetComponent;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -33,7 +34,14 @@ class AGasDediSampleCharacter : public ACharacter, public IAbilitySystemInterfac
 	/** Follow camera */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FollowCamera;
-	
+
+	/**
+	 * 머리 위 체력 바 (Screen 공간). Widget Class는 BP_ThirdPersonCharacter의 이 컴포넌트에서 지정한다 (WBP_OverheadHealth).
+	 * 위젯은 컴포넌트 BeginPlay → InitWidget에서 만들어진다 (WidgetComponent.cpp:748-751, :1746-1763).
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UWidgetComponent> OverheadHealthComponent;
+
 protected:
 
 	/** Jump Input Action */
@@ -91,6 +99,13 @@ protected:
 	/** 서버 · 클라 공통: PS의 ASC에 Owner = PS, Avatar = this로 연결 */
 	void InitAbilityActorInfoFromPlayerState();
 	//~ End AActor / APawn
+
+	/**
+	 * 세션 4b: 머리 위 체력 바를 이 캐릭터의 ASC에 연결한다. 위젯(컴포넌트 BeginPlay)과 ASC(OnRep_PlayerState)의 준비 순서가
+	 * 정해져 있지 않아서 BeginPlay와 InitAbilityActorInfoFromPlayerState 양쪽에서 부르고, 둘 다 준비됐을 때만 연결한다.
+	 * 실행 위치: 전부에서 불리지만 데디 서버는 거른다 (PIE 단일 프로세스에서는 서버 월드에도 위젯이 만들어진다, CoreMisc.h:146-152).
+	 */
+	void TryBindOverheadHealth();
 
 protected:
 
