@@ -25,7 +25,7 @@ Lyra에서 읽은 GAS · 데디케이티드 서버 패턴(PlayerState의 ASC, Ab
 ## 구조
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph PS["AGDSPlayerState (복제, NetUpdateFrequency 100)"]
         ASC["UAbilitySystemComponent<br/>Mixed 모드"]
         AS["UGDSAttributeSet<br/>Health · MaxHealth · Mana · MaxMana<br/>AttackPower (OwnerOnly)"]
