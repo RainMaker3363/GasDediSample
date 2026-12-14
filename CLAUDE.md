@@ -1,18 +1,18 @@
 # CLAUDE.md (미니 프로젝트 GasDediSample용)
 
 > 이 파일은 GasDediSample 레포 루트에 `CLAUDE.md`라는 이름으로 넣는다. (0단계 3주차~)
-> 공통 규칙(`C:/GameDev/CLAUDE.md`: 나에 대해, 환경, 답변 · 커밋 규칙, 세션 로그 형식)과 함께 읽힌다. 여기에는 이 프로젝트에만 해당하는 것만 둔다.
+> 공통 규칙(`<GameDev 루트>/CLAUDE.md`: 나에 대해, 환경, 답변 · 커밋 규칙, 세션 로그 형식)과 함께 읽힌다. 여기에는 이 프로젝트에만 해당하는 것만 둔다.
 > AI 실패 노트에서 나온 교훈은 "실패에서 추가된 규칙" 섹션에 계속 추가한다.
 
 ## 현재 진행
 
-- 현재: **0단계 3주차** (주차가 바뀌면 이 줄만 수정)
+- 현재: **0단계 4주차** (주차가 바뀌면 이 줄만 수정)
 - 작업 범위 추가 경로(로드맵 레포, Lyra, 엔진 GAS 소스)는 `.claude/settings.local.json`의 `additionalDirectories`에 등록한다 (공개 레포라 `settings.json`에 절대 경로를 넣지 않는다)
 
 ## 프로젝트
 
 - 목적: Lyra의 GAS · 데디케이티드 서버 패턴을 학습하고 작은 스킬 시스템으로 재구현하는 포트폴리오 프로젝트 (공개 레포)
-- 참고 코드: Lyra (`C:/GameDev/Reference/LyraStarterGame`). 참고만 하고 코드를 그대로 복사하지 않는다.
+- 참고 코드: Lyra (`<GameDev 루트>/Reference/LyraStarterGame`). 참고만 하고 코드를 그대로 복사하지 않는다.
 - 네트워크 모델: 데디케이티드 서버, 서버 권한(Server Authoritative)
 
 ## 작업 방식
@@ -52,8 +52,10 @@
 ## 빌드
 
 ```
-"C:/GameDev/Engines/UE_5.8/Engine/Build/BatchFiles/Build.bat" GasDediSampleEditor Win64 Development -Project="C:/GameDev/Projects/GasDediSample/GasDediSample.uproject" -WaitMutex
+"<엔진 루트>/Engine/Build/BatchFiles/Build.bat" GasDediSampleEditor Win64 Development -Project="<프로젝트 루트>/GasDediSample.uproject" -WaitMutex
 ```
+
+- `<엔진 루트>` · `<GameDev 루트>`의 실제 경로는 공통 `CLAUDE.md`의 환경 표에 있다 (공개 레포라 절대 경로를 두지 않는다)
 
 ## 기록
 
