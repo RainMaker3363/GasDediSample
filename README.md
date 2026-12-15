@@ -93,7 +93,7 @@ flowchart TB
 - 빌드: `GasDediSample.uproject` 우클릭 → Generate Visual Studio project files → `GasDediSampleEditor` · `Development Editor` · `Win64`
 - 데디 실행 (에디터 PIE): Play 옵션에서 **Net Mode = Play As Client**, **Number of Players = 2** → 데디 서버 1 + 클라 2가 한 프로세스에서 뜹니다
   - 런처 엔진이라 서버 타깃 패키징은 하지 않았습니다. 검증은 모두 PIE 데디입니다.
-- 조작: 이동 WASD · 마우스, **LMB** 기본 공격, **Q** 강타, **E** 전투 함성
+- 조작: 이동 WASD · 시점 마우스 · 점프 Space, **LMB** 기본 공격, **Q** 강타, **E** 전투 함성
 
 ### 확인용 콘솔 명령
 
