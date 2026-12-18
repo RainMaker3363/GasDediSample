@@ -30,6 +30,13 @@ public:
 	/** Current 값이 바뀌기 직전 (Duration · Infinite GE의 모디파이어 반영 포함). 실행 위치: 서버 (예측 시 클라도) */
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 
+	/**
+	 * Current 값이 바뀐 직후 (FGameplayAttribute::SetNumericValueChecked, AttributeSet.cpp:95-97).
+	 * 실행 위치: 서버 · 클라 모두 (클라는 예측 modifier 적용 · 제거, OnRep 뒤 재집계 때).
+	 * 세션 4c 확인용: Mana의 예측 비용이 클라에서 언제 반영 · 되돌려지는지 로그
+	 */
+	virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
+
 	/** GE 실행(Instant · Periodic) 직후. 실행 위치: 서버. 세션 2에서는 확인용 로그만 */
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 	//~ End UAttributeSet

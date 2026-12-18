@@ -21,8 +21,10 @@ void UGDSAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	// COND_None: 체력 바는 남의 캐릭터에도 보여야 하므로 모든 연결에 복제.
-	// REPNOTIFY_Always: Lyra와 동일 (LyraHealthSet.cpp:34). 엔진 문서에 근거 주석은 없다.
-	// 이유(추측): 클라가 예측으로 로컬 값을 바꾼 뒤 서버 값이 직전 복제 값과 같으면 기본(OnChanged)으로는 OnRep이 안 와서 되돌리지 못한다. 세션 3 예측 실습에서 확인.
+	// REPNOTIFY_Always: 엔진 GAS 예측 문서의 요구사항 (GameplayPrediction.h:127), Lyra도 동일 (LyraHealthSet.cpp:34).
+	// OnChanged의 비교 대상은 "받기 직전의 로컬 값"이다 (RepLayout.cpp:3374-3387). Base · Current 중 하나라도 다르면 OnRep이 온다.
+	// 세션 4c 확인: 예측 Instant GE(마나 코스트)는 클라에서 Current만 바꾸고 서버는 Base를 바꾸므로 OnChanged여도 OnRep이 왔다.
+	// 예측으로 로컬 값이 서버 값과 완전히 같아지는 경우(예: Duration GE 예측)에는 OnChanged면 OnRep이 빠진다(추측, 미확인). 그래서 Always를 유지한다.
 	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, Health, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, MaxHealth, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UGDSAttributeSet, Mana, COND_None, REPNOTIFY_Always);
@@ -41,6 +43,20 @@ void UGDSAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, f
 {
 	Super::PreAttributeChange(Attribute, NewValue);
 	ClampAttribute(Attribute, NewValue);
+}
+
+void UGDSAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
+{
+	Super::PostAttributeChange(Attribute, OldValue, NewValue);
+
+	// 세션 4c 확인용: 예측 비용(Instant GE)은 클라에서 무한 지속 modifier처럼 Current만 바꾼다 (GameplayPrediction.h:119-126)
+	if (Attribute == GetManaAttribute())
+	{
+		const AActor* Owner = GetOwningActor();
+		UE_LOG(LogGasDediSample, Log, TEXT("[%s t=%.3f] PostAttributeChange %s Mana Current %.1f -> %.1f (Base=%.1f)"),
+			*GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr), FPlatformTime::Seconds(), *GetNameSafe(Owner),
+			OldValue, NewValue, Mana.GetBaseValue());
+	}
 }
 
 void UGDSAttributeSet::ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const
@@ -89,7 +105,19 @@ void UGDSAttributeSet::OnRep_MaxHealth(const FGameplayAttributeData& OldValue)
 
 void UGDSAttributeSet::OnRep_Mana(const FGameplayAttributeData& OldValue)
 {
+	// 세션 4c 확인용: OnRep에 들어온 시점에 Mana에는 이미 받은 값이 들어 있고, OldValue는 받기 직전의 로컬 값이다.
+	// REPNOTIFY_OnChanged는 이 둘(Base · Current 모두)이 같으면 OnRep을 건너뛴다 (RepLayout.cpp:3373-3385)
+	const AActor* Owner = GetOwningActor();
+	const FString WorldString = GetDebugStringForWorld(Owner ? Owner->GetWorld() : nullptr);
+	UE_LOG(LogGasDediSample, Log, TEXT("[%s t=%.3f] OnRep_Mana %s: Local {Base %.1f, Current %.1f} -> Received {Base %.1f, Current %.1f}"),
+		*WorldString, FPlatformTime::Seconds(), *GetNameSafe(Owner),
+		OldValue.GetBaseValue(), OldValue.GetCurrentValue(), Mana.GetBaseValue(), Mana.GetCurrentValue());
+
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UGDSAttributeSet, Mana, OldValue);
+
+	// 재집계 후 값: Base는 서버 값, Current는 아직 남은 예측 modifier까지 반영한 값
+	UE_LOG(LogGasDediSample, Log, TEXT("[%s t=%.3f] OnRep_Mana %s: after re-aggregate Current %.1f (Base %.1f)"),
+		*WorldString, FPlatformTime::Seconds(), *GetNameSafe(Owner), Mana.GetCurrentValue(), Mana.GetBaseValue());
 }
 
 void UGDSAttributeSet::OnRep_MaxMana(const FGameplayAttributeData& OldValue)
